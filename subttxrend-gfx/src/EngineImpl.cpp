@@ -154,6 +154,11 @@ void EngineImpl::attach(WindowPtr window)
 
     windowImpl->setEngineHooks(this);
 
+    if ((m_preferredSize.m_w != 0) && (m_preferredSize.m_h != 0))
+    {
+        windowImpl->setPreferredSize(m_preferredSize);
+    }
+
     unlock();
 }
 
@@ -273,6 +278,8 @@ void EngineImpl::onPreferredSize(const Size& size)
     g_logger.info("%s - w=%d h=%d", __func__, size.m_w, size.m_h);
 
     lock();
+
+    m_preferredSize = size;
 
     for (auto& window : m_attachedWindows)
     {

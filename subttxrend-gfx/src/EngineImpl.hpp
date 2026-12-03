@@ -108,6 +108,9 @@ private:
 
     /** Queue with events. */
     std::queue<KeyEvent> m_keyEventsQueue;
+
+    /** Last preferred size reported by backend, applied to windows attached later. */
+    Size m_preferredSize{0, 0};
 };
 
 } // namespace gfx

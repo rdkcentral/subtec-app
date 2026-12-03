@@ -56,6 +56,10 @@ public:
     virtual ~WaylandBackendEgl();
 
 protected:
+    bool deferRendering() const override { return true; }
+
+    void shutdownRendering() override;
+
     /** @copydoc WaylandBackend::initRendering */
     virtual bool initRendering() override;
 
@@ -150,6 +154,12 @@ private:
 
     /** EGL display object. */
     EGLDisplay m_eglDisplay;
+
+    /** Whether EGL initialization succeeded. */
+    bool m_eglInitialized{false};
+
+    /** Whether the surface may still contain visible content. */
+    bool m_contentVisible{false};
 
     /** Wayland GL window. */
     wl_egl_window* m_eglWindow;

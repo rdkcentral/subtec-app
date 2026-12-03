@@ -277,6 +277,7 @@ CPPUNIT_TEST_SUITE( EngineImplTest );
     CPPUNIT_TEST(testForceRedrawWithBackend);
     CPPUNIT_TEST(testExecuteTargetsVisibleWindow);
     CPPUNIT_TEST(testPreferredSizeUpdatesWindows);
+    CPPUNIT_TEST(testPreferredSizeAppliedToLaterAttachedWindow);
     CPPUNIT_TEST(testEnumeratesVisibleWindows);
     CPPUNIT_TEST(testExecuteDrainsQueuedEvents);
     CPPUNIT_TEST(testCompleteLifecycleInitShutdown);
@@ -1022,6 +1023,24 @@ public:
 
         CPPUNIT_ASSERT(window1->getPreferredSize() == preferredSize);
         CPPUNIT_ASSERT(window2->getPreferredSize() == preferredSize);
+    }
+
+    void testPreferredSizeAppliedToLaterAttachedWindow()
+    {
+        auto mockBackend = new MockBackend(nullptr);
+        g_mockBackend = mockBackend;
+
+        EngineImpl engine;
+        engine.init("display");
+        Size preferredSize{1920, 1080};
+        mockBackend->emitPreferredSize(preferredSize);
+
+        WindowPtr window = engine.createWindow();
+        engine.attach(window);
+
+        CPPUNIT_ASSERT(window->getPreferredSize() == preferredSize);
+
+        engine.detach(window);
     }
 
     void testEnumeratesVisibleWindows()

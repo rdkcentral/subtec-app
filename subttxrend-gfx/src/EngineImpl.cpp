@@ -58,6 +58,11 @@ void EngineImpl::init(const std::string &displayName)
 {
     g_logger.trace("%s", __func__);
 
+    // The new backend will report its own preferred size
+    lock();
+    m_preferredSize = Size{0, 0};
+    unlock();
+
     auto backend = BackendFactory::createBackend(this);
     if (backend->init(displayName))
     {
@@ -153,6 +158,11 @@ void EngineImpl::attach(WindowPtr window)
     m_attachedWindows.push_back(windowImpl);
 
     windowImpl->setEngineHooks(this);
+
+    if ((m_preferredSize.m_w != 0) && (m_preferredSize.m_h != 0))
+    {
+        windowImpl->setPreferredSize(m_preferredSize);
+    }
 
     unlock();
 }
@@ -273,6 +283,12 @@ void EngineImpl::onPreferredSize(const Size& size)
     g_logger.info("%s - w=%d h=%d", __func__, size.m_w, size.m_h);
 
     lock();
+
+    // Keep only the first notification, consistent with WindowImpl::setPreferredSize()
+    if ((m_preferredSize.m_w == 0) && (m_preferredSize.m_h == 0))
+    {
+        m_preferredSize = size;
+    }
 
     for (auto& window : m_attachedWindows)
     {

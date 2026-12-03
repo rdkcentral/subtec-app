@@ -277,6 +277,9 @@ CPPUNIT_TEST_SUITE( EngineImplTest );
     CPPUNIT_TEST(testForceRedrawWithBackend);
     CPPUNIT_TEST(testExecuteTargetsVisibleWindow);
     CPPUNIT_TEST(testPreferredSizeUpdatesWindows);
+    CPPUNIT_TEST(testPreferredSizeAppliedToLaterAttachedWindow);
+    CPPUNIT_TEST(testPreferredSizeCacheKeepsFirstNotification);
+    CPPUNIT_TEST(testPreferredSizeCacheResetOnReinit);
     CPPUNIT_TEST(testEnumeratesVisibleWindows);
     CPPUNIT_TEST(testExecuteDrainsQueuedEvents);
     CPPUNIT_TEST(testCompleteLifecycleInitShutdown);
@@ -1022,6 +1025,74 @@ public:
 
         CPPUNIT_ASSERT(window1->getPreferredSize() == preferredSize);
         CPPUNIT_ASSERT(window2->getPreferredSize() == preferredSize);
+    }
+
+    void testPreferredSizeAppliedToLaterAttachedWindow()
+    {
+        auto mockBackend = new MockBackend(nullptr);
+        g_mockBackend = mockBackend;
+
+        EngineImpl engine;
+        engine.init("display");
+        Size preferredSize{1920, 1080};
+        mockBackend->emitPreferredSize(preferredSize);
+
+        WindowPtr window = engine.createWindow();
+        engine.attach(window);
+
+        CPPUNIT_ASSERT(window->getPreferredSize() == preferredSize);
+
+        engine.detach(window);
+    }
+
+    void testPreferredSizeCacheKeepsFirstNotification()
+    {
+        auto mockBackend = new MockBackend(nullptr);
+        g_mockBackend = mockBackend;
+
+        EngineImpl engine;
+        engine.init("display");
+        WindowPtr window1 = engine.createWindow();
+        engine.attach(window1);
+
+        Size firstSize{1920, 1080};
+        mockBackend->emitPreferredSize(firstSize);
+        mockBackend->emitPreferredSize(Size{640, 480});
+
+        WindowPtr window2 = engine.createWindow();
+        engine.attach(window2);
+
+        CPPUNIT_ASSERT(window1->getPreferredSize() == firstSize);
+        CPPUNIT_ASSERT(window2->getPreferredSize() == firstSize);
+
+        engine.detach(window1);
+        engine.detach(window2);
+    }
+
+    void testPreferredSizeCacheResetOnReinit()
+    {
+        auto mockBackend1 = new MockBackend(nullptr);
+        g_mockBackend = mockBackend1;
+
+        EngineImpl engine;
+        engine.init("display1");
+        mockBackend1->emitPreferredSize(Size{1920, 1080});
+        engine.shutdown();
+
+        auto mockBackend2 = new MockBackend(nullptr);
+        g_mockBackend = mockBackend2;
+        engine.init("display2");
+
+        WindowPtr window = engine.createWindow();
+        engine.attach(window);
+
+        Size newSize{640, 480};
+        mockBackend2->emitPreferredSize(newSize);
+
+        CPPUNIT_ASSERT(window->getPreferredSize() == newSize);
+
+        engine.detach(window);
+        engine.shutdown();
     }
 
     void testEnumeratesVisibleWindows()

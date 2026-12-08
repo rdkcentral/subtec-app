@@ -70,8 +70,8 @@ jobs:
           source l2venv/bin/activate
           python3 -m pip install -r requirements.txt
           set -o pipefail
-          # Cinecav-dependent tests are excluded until cpc-fonts can be accessed from CI
-          python3 run_l2_tests.py -e 1023 1034 1056 \
+          # Tests marked 'cinecav' are skipped until cpc-fonts can be accessed from CI
+          python3 run_l2_tests.py \
             2>&1 | tee "$L2_ARTIFACT_DIR/l2-tests.log"
 
       - name: Collect L2 test artifacts

@@ -29,6 +29,7 @@ subtec_log_path = script_dir + "/../" + "/subtec_console_common.log"
 
 @pytest.mark.ttml
 @pytest.mark.attributes
+@pytest.mark.cinecav
 def test_1070():
     print("test_1070".ljust(50), "Test Started")
 

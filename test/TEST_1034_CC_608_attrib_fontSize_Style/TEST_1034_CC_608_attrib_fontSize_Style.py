@@ -27,22 +27,11 @@ os.chdir(script_dir)
 
 subtec_log_path = script_dir + "/../" + "/subtec_console_common.log"
 
-font_file_list = [
-'/usr/share/fonts/Cinecav_Mono.ttf',
-'/usr/share/fonts/Cinecav_Type.ttf',
-'/usr/share/fonts/Cinecav_Serif.ttf',
-'/usr/share/fonts/Cinecav_Sans.ttf',
-'/usr/share/fonts/Cinecav_Casual.ttf',
-'/usr/share/fonts/Cinecav_Script.ttf',
-'/usr/share/fonts/Cinecav_Sc.ttf'
-]
-
 @pytest.mark.cc_608
 @pytest.mark.attributes
+@pytest.mark.cinecav
 def test_1034():
     print("test_1034".ljust(50), "Test Started")
-
-    assert check_font_files(font_file_list), "Font files are not installed in your system ! This test will fail. Copy fonts to /usr/share/fonts/ to continue ! "
 
     subtec_copy_path = "./output_files/" + get_log_filename()
     get_last_read_position(subtec_log_path)
@@ -102,12 +91,12 @@ def test_1034():
         '[ClosedCaptions::TextGfxDrawer] draw text:[swe: 00:00:33:00]',
         'onPacketReceived packet=type:SET_CC_ATTRIBUTES',
         'new value for attibId[0x10] = 1',
-        'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Type.ttf',
+        'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Type.ttf'),
         '[ClosedCaptions::TextGfxDrawer] draw text:[swe: 00:00:34:00]',
         '[ClosedCaptions::TextGfxDrawer] draw text:[swe: 00:00:35:00]',
         'onPacketReceived packet=type:SET_CC_ATTRIBUTES',
         'new value for attibId[0x10] = 2',
-        'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Serif.ttf',
+        'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Serif.ttf'),
         '[ClosedCaptions::TextGfxDrawer] draw text:[swe: 00:00:36:00]',
         '[ClosedCaptions::TextGfxDrawer] draw text:[swe: 00:00:37:00]',
         'onPacketReceived packet=type:SET_CC_ATTRIBUTES',
@@ -116,22 +105,22 @@ def test_1034():
         '[ClosedCaptions::TextGfxDrawer] draw text:[swe: 00:00:39:00]',
         'onPacketReceived packet=type:SET_CC_ATTRIBUTES',
         'new value for attibId[0x10] = 4',
-        'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Sans.ttf',
+        'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Sans.ttf'),
         '[ClosedCaptions::TextGfxDrawer] draw text:[swe: 00:00:40:00]',
         '[ClosedCaptions::TextGfxDrawer] draw text:[swe: 00:00:41:00]',
         'onPacketReceived packet=type:SET_CC_ATTRIBUTES',
         'new value for attibId[0x10] = 5',
-        'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Casual.ttf',
+        'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Casual.ttf'),
         '[ClosedCaptions::TextGfxDrawer] draw text:[swe: 00:00:42:00]',
         '[ClosedCaptions::TextGfxDrawer] draw text:[swe: 00:00:43:00]',
         'onPacketReceived packet=type:SET_CC_ATTRIBUTES',
         'new value for attibId[0x10] = 6',
-        'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Script.ttf',
+        'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Script.ttf'),
         '[ClosedCaptions::TextGfxDrawer] draw text:[swe: 00:00:44:00]',
         '[ClosedCaptions::TextGfxDrawer] draw text:[swe: 00:00:45:00]',
         'onPacketReceived packet=type:SET_CC_ATTRIBUTES',
         'new value for attibId[0x10] = 7',
-        'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Sc.ttf',
+        'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Sc.ttf'),
         '[ClosedCaptions::TextGfxDrawer] draw text:[swe: 00:00:46:00]',
         '[ClosedCaptions::TextGfxDrawer] draw text:[swe: 00:00:47:00]',
         '[ClosedCaptions::TextGfxDrawer] draw text:[swe: 00:00:48:00]']

@@ -27,22 +27,11 @@ os.chdir(script_dir)
 
 subtec_log_path = script_dir + "/../" + "/subtec_console_common.log"
 
-font_file_list = [
-'/usr/share/fonts/Cinecav_Mono.ttf',
-'/usr/share/fonts/Cinecav_Type.ttf',
-'/usr/share/fonts/Cinecav_Serif.ttf',
-'/usr/share/fonts/Cinecav_Sans.ttf',
-'/usr/share/fonts/Cinecav_Casual.ttf',
-'/usr/share/fonts/Cinecav_Script.ttf',
-'/usr/share/fonts/Cinecav_Sc.ttf'
-]
-
 @pytest.mark.webvtt
 @pytest.mark.attributes
+@pytest.mark.cinecav
 def test_1023():
     print("test_1023".ljust(50), "Test Started")
-
-    assert check_font_files(font_file_list), "Font files are not installed in your system ! This test will fail. Copy fonts to /usr/share/fonts/ to continue ! "
 
     subtec_copy_path = "./output_files/" + get_log_filename()
     get_last_read_position(subtec_log_path)
@@ -67,49 +56,49 @@ def test_1023():
     sequence = [
         'new value for attibId[0x10] = 0',
         'displaying: [00:00:00.000-00:00:05.000]: Sample text to test FONT_STYLE_DEFAULT',
-        'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Mono.ttf']
+        'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Mono.ttf')]
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1023 missing"
     
     sequence = [
         'new value for attibId[0x10] = 1',
         'displaying: [00:00:00.000-00:00:05.000]: Sample text to test FONT_STYLE_MONOSPACED_SERIF',
-        'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Type.ttf']
+        'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Type.ttf')]
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1023 missing"
     
     sequence = [
         'new value for attibId[0x10] = 2',
         'displaying: [00:00:00.000-00:00:05.000]: Sample text to test FONT_STYLE_PROPORTIONAL_SERIF',
-        'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Serif.ttf']
+        'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Serif.ttf')]
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1023 missing"
     
     sequence = [
         'new value for attibId[0x10] = 3',
         'displaying: [00:00:00.000-00:00:05.000]: Sample text to test FONT_STYLE_MONOSPACED_SANSSERIF',
-        'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Mono.ttf']
+        'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Mono.ttf')]
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1023 missing"
     
     sequence = [
         'new value for attibId[0x10] = 4',
         'displaying: [00:00:00.000-00:00:05.000]: Sample text to test FONT_STYLE_PROPORTIONAL_SANSSERIF',
-        'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Sans.ttf']
+        'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Sans.ttf')]
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1023 missing"
     
     sequence = [
         'new value for attibId[0x10] = 5',
         'displaying: [00:00:00.000-00:00:05.000]: Sample text to test FONT_STYLE_CASUAL',
-        'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Casual.ttf']
+        'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Casual.ttf')]
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1023 missing"
     
     sequence = [
         'new value for attibId[0x10] = 6',
         'displaying: [00:00:00.000-00:00:05.000]: Sample text to test FONT_STYLE_CURSIVE',
-        'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Script.ttf']
+        'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Script.ttf')]
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1023 missing"
 
     sequence = [
         'new value for attibId[0x10] = 7',
         'displaying: [00:00:00.000-00:00:05.000]: Sample text to test FONT_STYLE_SMALL_CAPITALS',
-        'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Sc.ttf']
+        'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Sc.ttf')]
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1023 missing"
 
     print("test_1023".ljust(50), "Test Passed")

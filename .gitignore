@@ -3,6 +3,7 @@ build/
 test/l2venv/
 test/junit_results.xml
 test/libsubtec.so
+test/fonts
 test/**/TEST_*_bin
 test/**/*.log
 *.pyc

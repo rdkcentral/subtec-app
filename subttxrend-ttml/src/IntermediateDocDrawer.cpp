@@ -222,17 +222,22 @@ void IntermediateDocDrawer::alignPenX(DrawingState& drawingState,
 
     m_logger.ostrace(__LOGGER_FUNC__, " textAlign=", textAlign, " textLength=", textLength);
 
+    // textLength excludes leading/trailing whitespace. For right and center the
+    // leading whitespace (still drawn from the pen position) is compensated for,
+    // so that the visible text is aligned. For left it is kept as indentation.
     if (textAlign == StyleSet::TextAlign::LEFT)
     {
         drawingState.m_penX = drawingState.m_margin;
     }
     else if (textAlign == StyleSet::TextAlign::RIGHT)
     {
-        drawingState.m_penX = drawingState.m_regionRect.m_w - textLength - drawingState.m_margin;
+        drawingState.m_penX = drawingState.m_regionRect.m_w - textLength - drawingState.m_margin
+                              - drawingState.m_lineXOffset;
     }
     else // defaults - "center"
     {
-        drawingState.m_penX = std::ceil((drawingState.m_regionRect.m_w - textLength) / 2);
+        drawingState.m_penX = std::ceil((drawingState.m_regionRect.m_w - textLength) / 2)
+                              - drawingState.m_lineXOffset;
     }
 }
 

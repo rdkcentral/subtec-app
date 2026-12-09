@@ -26,6 +26,7 @@
 #include <set>
 #include <string>
 #include <utility>
+#include <iterator>
 #include <sstream>
 
 namespace subttxrend

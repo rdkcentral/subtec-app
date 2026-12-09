@@ -20,6 +20,7 @@
 
 #include "StringUtils.hpp"
 
+#include <algorithm>
 #include <cstdarg>
 #include <cstddef>
 #include <cstdio>
@@ -38,41 +39,21 @@ const int StringUtils::SAFE_CHAR_MAX =
 
 std::string StringUtils::trimBegin(const std::string& value)
 {
-    std::string trimmed = value;
+    const auto first = std::find_if_not(value.begin(), value.end(), isSpace);
 
-    trimmed.erase(trimmed.begin(),
-            std::find_if(trimmed.begin(), trimmed.end(),
-                    std::not1(std::ptr_fun<int, bool>(isSpace))));
-
-    return trimmed;
+    return std::string(first, value.end());
 }
 
 std::string StringUtils::trimEnd(const std::string& value)
 {
-    std::string trimmed = value;
+    const auto last = std::find_if_not(value.rbegin(), value.rend(), isSpace).base();
 
-    trimmed.erase(
-            std::find_if(trimmed.rbegin(), trimmed.rend(),
-                    std::not1(std::ptr_fun<int, bool>(isSpace))).base(),
-            trimmed.end());
-
-    return trimmed;
+    return std::string(value.begin(), last);
 }
 
 std::string StringUtils::trim(const std::string& value)
 {
-    std::string trimmed = value;
-
-    trimmed.erase(trimmed.begin(),
-            std::find_if(trimmed.begin(), trimmed.end(),
-                    std::not1(std::ptr_fun<int, bool>(isSpace))));
-
-    trimmed.erase(
-            std::find_if(trimmed.rbegin(), trimmed.rend(),
-                    std::not1(std::ptr_fun<int, bool>(isSpace))).base(),
-            trimmed.end());
-
-    return trimmed;
+    return trimEnd(trimBegin(value));
 }
 
 std::string StringUtils::format(const char* format,
@@ -106,7 +87,7 @@ std::string StringUtils::vformat(const char *format,
 
         // Try to vsnprintf into our buffer.
         va_copy(argumentsCopy, arguments);
-        int needed = vsnprintf(currentBuffer, currentSize, format, arguments);
+        int needed = vsnprintf(currentBuffer, currentSize, format, argumentsCopy);
         va_end(argumentsCopy);
 
         // NB. C99 (which modern Linux and OS X follow) says vsnprintf

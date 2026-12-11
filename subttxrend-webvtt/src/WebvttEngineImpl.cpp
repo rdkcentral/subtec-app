@@ -142,11 +142,13 @@ void WebvttEngineImpl::unmute()
 void WebvttEngineImpl::setAttributes(const WebVTTAttributes &attributes)
 {
     m_renderer->setAttributes(attributes);
+    m_attributesChanged = true;
 }
 
 void WebvttEngineImpl::setCustomAttributes(const WebVTTAttributes &attributes) {
     g_logger.osinfo(__LOGGER_FUNC__);
     m_renderer->setCustomAttributes(attributes);
+    m_attributesChanged = true;
 }
 
 /**
@@ -330,7 +332,15 @@ void WebvttEngineImpl::process()
                     }
                 }
             }
+        }
+
+        // Also while paused, so a styling change is shown without advancing the cues.
+        // clear() keeps the shown cues, so without a media time they may be stale.
+        if (m_lastMediatimeMs != -1) {
             shownCues = m_shownDocuments;
+            if (m_attributesChanged.exchange(false)) {
+                needUpdate |= !shownCues.empty();
+            }
         }
     }
 

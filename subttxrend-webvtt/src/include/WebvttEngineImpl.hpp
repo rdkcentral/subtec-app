@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <memory>
 #include <mutex>
 #include <chrono>
@@ -138,6 +139,9 @@ private:
     RegionMap                               m_cachedRegionMap;
     const gfx::Size                         DEFAULT_SURFACE_SIZE{1280, 720};
     gfx::Size                               m_surfaceSize{DEFAULT_SURFACE_SIZE};
+
+    /** Set when the styling attributes changed, so shown cues are redrawn. */
+    std::atomic<bool>                       m_attributesChanged{false};
 
 };
 

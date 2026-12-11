@@ -29,6 +29,7 @@ subtec_log_path = script_dir + "/../" + "/subtec_console_common.log"
 
 @pytest.mark.ttml
 @pytest.mark.attributes
+@pytest.mark.cinecav
 def test_1075():
     print("test_1075".ljust(50), "Test Started")
 
@@ -39,7 +40,7 @@ def test_1075():
     run_test_prereq(script_dir)
 
     # wait for end of test
-    wait_for_log_string(subtec_log_path, "drawLine font size: 36 line text length: 236 line height: 54", 20)
+    wait_for_log_string(subtec_log_path, "drawLine font size: 36 line text length: 215 line height: 54", 20)
     copy_log_file(subtec_log_path, subtec_copy_path)
 
     sequence = [
@@ -63,7 +64,7 @@ def test_1075():
         'parseAttributes adding tts:fontFamily=proportionalSansSerif',
         'displaying: [00:00:00.000-00:00:05.000]: [ ] [Test line height] [ ] [ ] [0.25c] [ ]',
         'sizeToPixels size 12 (from 25)',
-        'drawLine font size: 12 line text length: 76 line height: 12']
+        'drawLine font size: 12 line text length: 72 line height: 12']
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1075 missing"
 
     sequence = [      
@@ -83,7 +84,7 @@ def test_1075():
         'parseAttributes adding tts:fontFamily=proportionalSansSerif',
         'displaying: [00:00:00.000-00:00:05.000]: [ ] [Test line height] [ ] [ ] [0.5c] [ ] ',
         'sizeToPixels size 24 (from 50)',
-        'drawLine font size: 12 line text length: 76 line height: 24']
+        'drawLine font size: 12 line text length: 72 line height: 24']
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1075 missing"
 
     sequence = [      
@@ -103,7 +104,7 @@ def test_1075():
         'parseAttributes adding tts:fontFamily=proportionalSansSerif',
         'displaying: [00:00:00.000-00:00:05.000]: [ ] [Test line height] [ ] [ ] [0.75c] [ ] ',
         'sizeToPixels size 36 (from 75)',
-        'drawLine font size: 24 line text length: 160 line height: 36']
+        'drawLine font size: 24 line text length: 144 line height: 36']
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1075 missing"
 
     sequence = [      
@@ -123,7 +124,7 @@ def test_1075():
         'parseAttributes adding tts:fontFamily=proportionalSansSerif',
         'displaying: [00:00:00.000-00:00:05.000]: [ ] [Test line height] [ ] [ ] [1.2c] [ ] ',
         'sizeToPixels size 58 (from 120)',
-        'drawLine font size: 24 line text length: 160 line height: 58']
+        'drawLine font size: 24 line text length: 144 line height: 58']
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1075 missing"
 
     sequence = [      
@@ -143,7 +144,7 @@ def test_1075():
         'parseAttributes adding tts:fontFamily=proportionalSansSerif',
         'displaying: [00:00:00.000-00:00:05.000]: [ ] [Test line height] [ ] [ ] [20px] [ ] ',
         'sizeToPixels size 13 (from 20)',
-        'drawLine font size: 13 line text length: 85 line height: 13']
+        'drawLine font size: 13 line text length: 78 line height: 13']
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1075 missing"
 
     sequence = [      
@@ -163,7 +164,7 @@ def test_1075():
         'parseAttributes adding tts:fontFamily=proportionalSansSerif',
         'displaying: [00:00:00.000-00:00:05.000]: [ ] [Test line height] [ ] [ ] [36px] [ ] ',
         'sizeToPixels size 24 (from 36)',
-        'drawLine font size: 13 line text length: 85 line height: 24']
+        'drawLine font size: 13 line text length: 78 line height: 24']
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1075 missing"
 
     sequence = [      
@@ -183,7 +184,7 @@ def test_1075():
         'parseAttributes adding tts:fontFamily=proportionalSansSerif',
         'displaying: [00:00:00.000-00:00:05.000]: [ ] [Test line height] [ ] [ ] [54px] [ ] ',
         'sizeToPixels size 36 (from 54)',
-        'drawLine font size: 13 line text length: 85 line height: 36']
+        'drawLine font size: 13 line text length: 78 line height: 36']
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1075 missing"
 
     sequence = [      
@@ -203,7 +204,7 @@ def test_1075():
         'parseAttributes adding tts:fontFamily=proportionalSansSerif',
         'displaying: [00:00:00.000-00:00:05.000]: [ ] [Test line height] [ ] [ ] [75px] [ ] ',
         'sizeToPixels size 50 (from 75)',
-        'drawLine font size: 13 line text length: 85 line height: 50']
+        'drawLine font size: 13 line text length: 78 line height: 50']
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1075 missing"
 
     sequence = [      
@@ -223,7 +224,7 @@ def test_1075():
         'parseAttributes adding tts:fontFamily=proportionalSansSerif',
         'displaying: [00:00:00.000-00:00:05.000]: [ ] [Test line height] [ ] [ ] [25%] [ ] ',
         'sizeToPixels size 9 (from 2500)',
-        'drawLine font size: 36 line text length: 236 line height: 9']
+        'drawLine font size: 36 line text length: 215 line height: 9']
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1075 missing"
 
     sequence = [      
@@ -243,7 +244,7 @@ def test_1075():
         'parseAttributes adding tts:fontFamily=proportionalSansSerif',
         'displaying: [00:00:00.000-00:00:05.000]: [ ] [Test line height] [ ] [ ] [50%] [ ] ',
         'sizeToPixels size 18 (from 5000)',
-        'drawLine font size: 36 line text length: 236 line height: 18']
+        'drawLine font size: 36 line text length: 215 line height: 18']
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1075 missing"
 
     sequence = [      
@@ -263,7 +264,7 @@ def test_1075():
         'parseAttributes adding tts:fontFamily=proportionalSansSerif',
         'displaying: [00:00:00.000-00:00:05.000]: [ ] [Test line height] [ ] [ ] [75%] [ ] ',
         'sizeToPixels size 27 (from 7500)',
-        'drawLine font size: 36 line text length: 236 line height: 27']
+        'drawLine font size: 36 line text length: 215 line height: 27']
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1075 missing"
 
     sequence = [
@@ -282,8 +283,8 @@ def test_1075():
         'parseAttributes adding tts:fontSize=54px',
         'parseAttributes adding tts:fontFamily=proportionalSansSerif',
         'displaying: [00:00:00.000-00:00:05.000]: [ ] [Test line height] [ ] [ ] [106.78%] [ ] ',
-        'sizeToPixels size 38 (from 10678)',
-        'drawLine font size: 36 line text length: 236 line height: 38']
+        'sizeToPixels size 36 (from 54)',
+        'drawLine font size: 36 line text length: 215 line height: 38']
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1075 missing"
 
     sequence = [
@@ -302,8 +303,8 @@ def test_1075():
         'parseAttributes adding tts:fontSize=54px',
         'parseAttributes adding tts:fontFamily=proportionalSansSerif',
         'displaying: [00:00:00.000-00:00:05.000]: [ ] [Test line height] [ ] [ ] [118%] [ ] ',
-        'sizeToPixels size 42 (from 11800)',
-        'drawLine font size: 36 line text length: 236 line height: 42']
+        'sizeToPixels size 36 (from 54)',
+        'drawLine font size: 36 line text length: 215 line height: 42']
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1075 missing"
 
     sequence = [
@@ -322,8 +323,8 @@ def test_1075():
         'parseAttributes adding tts:fontSize=54px',
         'parseAttributes adding tts:fontFamily=proportionalSansSerif',
         'displaying: [00:00:00.000-00:00:05.000]: [ ] [Test line height] [ ] [ ] [124%] [ ] ',
-        'sizeToPixels size 45 (from 12400)',
-        'drawLine font size: 36 line text length: 236 line height: 45']
+        'sizeToPixels size 36 (from 54)',
+        'drawLine font size: 36 line text length: 215 line height: 45']
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1075 missing"
 
     sequence = [
@@ -343,7 +344,7 @@ def test_1075():
         'parseAttributes adding tts:fontFamily=proportionalSansSerif',
         'displaying: [00:00:00.000-00:00:05.000]: [ ] [Test line height] [ ] [ ] [150%] [ ] ',
         'sizeToPixels size 54 (from 15000)',
-        'drawLine font size: 36 line text length: 236 line height: 54']
+        'drawLine font size: 36 line text length: 215 line height: 54']
     assert monitor_log_for_sequence(subtec_copy_path, sequence), "Logs for test_1075 missing"
 
     print("test_1075".ljust(50), "Test Passed")

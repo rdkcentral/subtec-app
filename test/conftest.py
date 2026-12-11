@@ -18,7 +18,18 @@
 #
 import pytest
 from datetime import datetime
-from utils import CriticalSubtecError
+from utils import CriticalSubtecError, CINECAV_FONTS_DIR, cinecav_fonts_available
+
+def pytest_collection_modifyitems(config, items):
+    """
+    Skip tests marked 'cinecav' if the Cinecav fonts are not available
+    """
+    if cinecav_fonts_available():
+        return
+    skip_cinecav = pytest.mark.skip(reason=f"Cinecav fonts not found in {CINECAV_FONTS_DIR}")
+    for item in items:
+        if "cinecav" in item.keywords:
+            item.add_marker(skip_cinecav)
 
 # Place any code that needs to be run before every test execution
 @pytest.fixture(scope="function", autouse=True)

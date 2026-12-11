@@ -27,22 +27,11 @@ os.chdir(script_dir)
 
 subtec_log_path = script_dir + "/../" + "/subtec_console_common.log"
 
-font_file_list = [
-'/usr/share/fonts/Cinecav_Mono.ttf',
-'/usr/share/fonts/Cinecav_Type.ttf',
-'/usr/share/fonts/Cinecav_Serif.ttf',
-'/usr/share/fonts/Cinecav_Sans.ttf',
-'/usr/share/fonts/Cinecav_Casual.ttf',
-'/usr/share/fonts/Cinecav_Script.ttf',
-'/usr/share/fonts/Cinecav_Sc.ttf'
-]
-
 @pytest.mark.cc_708
 @pytest.mark.attributes
+@pytest.mark.cinecav
 def test_1056():
     print("test_1056".ljust(50), "Test Started")
-
-    assert check_font_files(font_file_list), "Font files are not installed in your system ! This test will fail. Copy fonts to /usr/share/fonts/ to continue ! "
 
     subtec_copy_path = "./output_files/" + get_log_filename()
     get_last_read_position(subtec_log_path)
@@ -76,7 +65,7 @@ def test_1056():
         'new value for attibId[0x20] = 1',
         'new value for attibId[0x40] = 0',
         'new value for attibId[0x80] = 0',
-        'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Type.ttf',
+        'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Type.ttf'),
         '[ClosedCaptions::TextGfxDrawer] draw text:[Bound together]'
         ]
     marker_string1 = "onPacketReceived packet=type:SET_CC_ATTRIBUTES counter=36"
@@ -88,7 +77,7 @@ def test_1056():
         'new value for attibId[0x20] = 2',
         'new value for attibId[0x40] = 0',
         'new value for attibId[0x80] = 0',
-        'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Serif.ttf',
+        'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Serif.ttf'),
         '[ClosedCaptions::TextGfxDrawer] draw text:[in wild Scandinavia.]',
         '[ClosedCaptions::TextGfxDrawer] draw text:[[Wind blowing]]',
         '[ClosedCaptions::TextGfxDrawer] draw text:["Wild Scandinavia"]',
@@ -109,22 +98,22 @@ def test_1056():
     sequence = [
         'onPacketReceived packet=type:SET_CC_ATTRIBUTES',
         'new value for attibId[0x10] = 4',
-      #  'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Sans.ttf',
+      #  'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Sans.ttf'),
         '[ClosedCaptions::TextGfxDrawer] draw text:[a grant from]',
         '[ClosedCaptions::TextGfxDrawer] draw text:[Anne Ray Foundation,]',
         'onPacketReceived packet=type:SET_CC_ATTRIBUTES',
         'new value for attibId[0x10] = 5',
-      #  'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Casual.ttf',
+      #  'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Casual.ttf'),
         '[ClosedCaptions::TextGfxDrawer] draw text:[a Margaret A. Cargill]',
         '[ClosedCaptions::TextGfxDrawer] draw text:[Philanthropy.]',
         'onPacketReceived packet=type:SET_CC_ATTRIBUTES',
         'new value for attibId[0x10] = 6',
-       # 'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Script.ttf',
+       # 'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Script.ttf'),
         '[ClosedCaptions::TextGfxDrawer] draw text:[and by contributions]',
         '[ClosedCaptions::TextGfxDrawer] draw text:[ to]',
         'onPacketReceived packet=type:SET_CC_ATTRIBUTES',
         'new value for attibId[0x10] = 7',
-       # 'findFontFile - Matching font found: /usr/share/fonts/Cinecav_Sc.ttf',
+       # 'findFontFile - Matching font found: ' + cinecav_font_path('Cinecav_Sc.ttf'),
         '[ClosedCaptions::TextGfxDrawer] draw text:[your PBS station]',
         '[ClosedCaptions::TextGfxDrawer] draw text:[from viewers like you.]',
         '[ClosedCaptions::TextGfxDrawer] draw text:[Thank you.]'

@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <unordered_map>
 #include <map>
+#include <set>
 
 #include <subttxrend/gfx/Types.hpp>
 
@@ -420,18 +421,21 @@ bool needsAdjustment(const std::list<Line> &boxes, const int viewportHeight) {
 /**
  * @brief Groups cues by region. This helps with auto positioning in an area when there
  * is more than one cue to display.
+ * Cues without a region, or with a region not in the map, are not included.
  * 
  * @param webvttCueList 
  * @param regionMap 
  * @return std::unordered_map<std::string, CueSharedList> 
  */
-std::unordered_map<std::string, CueSharedList> sortCuesByRegion(const CueSharedList& webvttCueList) {
+std::unordered_map<std::string, CueSharedList> sortCuesByRegion(const CueSharedList& webvttCueList,
+                                                                 const RegionMap &regionMap) {
     std::unordered_map<std::string, CueSharedList> cuesByRegion;
     
     for (const auto &cue : webvttCueList) {
-        auto regionId = cue->regionId();
-        if (regionId.empty()) regionId = "m_Empty";
-        cuesByRegion[regionId].push_back(cue);
+        const auto &regionId = cue->regionId();
+        if (!regionId.empty() && regionMap.count(regionId)) {
+            cuesByRegion[regionId].push_back(cue);
+        }
     }
     
     return cuesByRegion;
@@ -792,32 +796,38 @@ std::list<Line> LineBuilder::getOutputLines(const CueSharedList &cueList) {
 std::list<Line> LineBuilder::buildOutputLines(const CueSharedList& webvttCueList, 
                                                 const RegionMap &regionMap) {
     std::list<Line> output;
-    auto cuesByRegion = sortCuesByRegion(webvttCueList);
+    std::set<std::string> failedRegionIds;
+    auto cuesByRegion = sortCuesByRegion(webvttCueList, regionMap);
     
     for (const auto &obj : cuesByRegion) {
         const auto &regionId = obj.first;
-        const auto &cueList = obj.second;
-        if (regionId != "m_Empty") {
-            try {
-                //Add region cues to output
-                Region region = regionMap.at(regionId);
-                auto lines = getRegionLines(cueList, region);
-                output.insert(output.end(), lines.begin(), lines.end());
-            } catch (const ParserException &e) {
-                //Region wasn't found - display the cues anyway
-                //Auto settings should make a reasonable go at positioning
-                //in a sane manner
-                auto lines = getOutputLines(cueList);
-                output.insert(output.end(), lines.begin(), lines.end());
-            } catch (const std::out_of_range &e) {
-                g_logger.oswarning(__LOGGER_FUNC__, "Region ID ", regionId, " not found in map");
-            }
-        } else {
-            //Add regular cues to output
-            auto lines = getOutputLines(cueList);
+        try {
+            //Add region cues to output
+            auto lines = getRegionLines(obj.second, regionMap.at(regionId));
             output.insert(output.end(), lines.begin(), lines.end());
+        } catch (const ParserException &e) {
+            //Display the cues anyway, auto settings should make a reasonable
+            //go at positioning in a sane manner
+            failedRegionIds.insert(regionId);
         }
     }
+
+    //Cues without a usable region are positioned together, in input order, so
+    //auto line positions don't overlap. Per WebVTT spec, a cue with an unknown
+    //region is displayed as if it had no region.
+    CueSharedList defaultCues;
+    for (const auto &cue : webvttCueList) {
+        const auto &regionId = cue->regionId();
+        if (regionId.empty() || failedRegionIds.count(regionId)) {
+            defaultCues.push_back(cue);
+        } else if (!regionMap.count(regionId)) {
+            g_logger.oswarning(__LOGGER_FUNC__, "Region ID ", regionId, " not found in map - using defaults");
+            defaultCues.push_back(cue);
+        }
+    }
+
+    auto lines = getOutputLines(defaultCues);
+    output.insert(output.end(), lines.begin(), lines.end());
     
     return output;
 }

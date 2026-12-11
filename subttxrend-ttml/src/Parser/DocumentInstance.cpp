@@ -495,20 +495,12 @@ void DocumentInstance::updateStyleAttributes() const
         //finally merge style attributes from element
         mergeAttributes(styleAttrs, content->getStyleAttributes());
 
-        // and at last merge style attributes from override-styling
-        mergeAttributes(styleAttrs, m_overrideStyleAttributes);
-
         content->set(std::move(styleAttrs));
 
         std::ostringstream stream;
         stream << content->getStyleAttributes();
         m_logger.ostrace(__LOGGER_FUNC__, " content style attributes: ", stream.str());
     }
-}
-
-void DocumentInstance::setStyleOverrideAttributes(const Attributes& styleAttributes)
-{
-    m_overrideStyleAttributes = styleAttributes;
 }
 
 void DocumentInstance::updateRegionAttributes() const

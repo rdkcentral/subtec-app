@@ -47,6 +47,7 @@ CPPUNIT_TEST(TestZeroWidthCueFallback);
 CPPUNIT_TEST(TestZeroWidthRegionFallback);
 CPPUNIT_TEST(TestOpacityAndEdgeColor);
 CPPUNIT_TEST(TestUnknownStyleFallback);
+CPPUNIT_TEST(TestUndefinedRegion);
 CPPUNIT_TEST_SUITE_END();
 
 public:
@@ -627,6 +628,30 @@ Opacity and edge color
         auto output = buildOutputLines(builder, unknown_style);
         std::string rendered = renderOutputLines(output);
         CPPUNIT_ASSERT(rendered.find("unknown") != std::string::npos);
+    }
+
+    /**
+     * @brief Test that cues with an undefined region are positioned together
+     *        with cues without a region
+     */
+    void TestUndefinedRegion()
+    {
+        std::istringstream stream(
+            R"(WEBVTT
+
+00:01:31.000 --> 00:01:33.000
+first
+
+00:01:31.000 --> 00:01:33.000 region:undefined
+second
+
+)");
+        LineBuilder builder{1920, 1080};
+        auto output = buildOutputLines(builder, stream);
+
+        CPPUNIT_ASSERT_EQUAL(std::size_t{2}, output.size());
+        CPPUNIT_ASSERT_EQUAL(std::string("first\nsecond\n"), renderOutputLines(output));
+        CPPUNIT_ASSERT(output.front().lineRectangle.m_y != output.back().lineRectangle.m_y);
     }
 };
 

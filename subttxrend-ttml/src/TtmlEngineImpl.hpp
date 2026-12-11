@@ -173,6 +173,12 @@ private:
     std::list<IntermediateDocument> m_timeline;
     std::list<IntermediateDocument> m_shownDocuments;
 
+    /** Custom style attributes applied on top of document styling when rendering. */
+    Attributes m_styleOverrideAttributes;
+
+    /** Set when the custom styling changed, so shown documents are redrawn. */
+    bool m_styleOverrideChanged{false};
+
     /** Hold current media time to display. */
     std::unique_ptr<IntermediateDocument> m_timingDoc;
     std::string* m_displayedText{};

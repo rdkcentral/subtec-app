@@ -63,14 +63,6 @@ public:
     std::shared_ptr<Element> startElement(const std::string& name);
 
     /**
-     * Sets styling override attributes.
-     *
-     * @param styleAttributes
-     *      The styling override attributes.
-     */
-    void setStyleOverrideAttributes(const Attributes& styleAttributes);
-
-    /**
      * Signals end of element.
      */
     void endElement(bool copyTopElement = true);
@@ -218,9 +210,6 @@ private:
 
     /** List of found content nodes. */
     std::vector<std::shared_ptr<BodyElement> > m_content;
-
-    /** The styling attributes to use as overrides for all other styles */
-    Attributes m_overrideStyleAttributes;
 
     /** Logger object. */
     mutable subttxrend::common::Logger m_logger;

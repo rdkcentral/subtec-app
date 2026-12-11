@@ -272,6 +272,26 @@ public:
         m_cellResolution = cellResolution;
     }
 
+    /**
+     * Merges style override attributes on top of the resolved style of every text chunk.
+     *
+     * @param overrideAttributes
+     *      Attributes taking precedence over the document styling.
+     */
+    void applyStyleOverride(const Attributes& overrideAttributes)
+    {
+        for (auto& entity : m_entites)
+        {
+            for (auto& textLine : entity.m_textLines)
+            {
+                for (auto& textChunk : textLine)
+                {
+                    textChunk.m_style.merge(overrideAttributes);
+                }
+            }
+        }
+    }
+
     /** Text content. */
     std::vector<Entity> m_entites;
 

@@ -271,42 +271,41 @@ void TtmlEngineImpl::setSubtitleInfo(const std::string& contentType, const std::
 void TtmlEngineImpl::setCustomTtmlStyling(const std::string& styling)
 {
     m_logger.osinfo(__LOGGER_FUNC__, " styling = ", styling);
-    assert(m_parser);
     // Input has the form "key:value;key:value"
-    // We parse this out to be a set of properties, then pass those to the parser to keep in its DocumentInstance
+    // The override is applied when rendering, so it also affects already parsed documents.
     common::Properties styleProperties;
     paramsToProperties(styleProperties, styling);
     Attributes styleAttributes;
     styleProperties.forEach([&](const std::string& k, const std::string& v){ styleAttributes.emplace(k, v); });
 
     std::lock_guard<std::mutex> lock{m_mutex};
-    m_parser->setStyleOverrideAttributes(styleAttributes);
+    m_styleOverrideAttributes = std::move(styleAttributes);
+    m_styleOverrideChanged = true;
 }
 
 void TtmlEngineImpl::process()
 {
     bool needUpdate = false;
+    bool paused = false;
     bool newDocumentAdded = false;
     TimePoint startOfTheNewDoc;
     std::list<IntermediateDocument> shownDocuments;
     {
         std::lock_guard<std::mutex> lock{m_mutex};
-        // While paused media time is frozen, so the screen must be left as it is.
-        // Returning here also suppresses the display timeout below, which would
-        // otherwise clear the currently visible document.
-        if (m_paused) {
-            return;
-        }
-
+        // While paused media time is frozen, so the timeline is not advanced and the
+        // display timeout, which would otherwise clear the currently visible document,
+        // is suppressed. Only a styling change redraws the shown documents.
         // Evaluated under the lock so a concurrent resume() cannot be missed.
+        paused = m_paused;
+
         std::chrono::steady_clock::time_point currentTime = std::chrono::steady_clock::now();
         auto elapsedTime = std::chrono::duration_cast<std::chrono::seconds>(currentTime - m_displayTime).count();
-        if(m_startTimer && (elapsedTime > DISPLAY_TIMEOUT))
+        if(!paused && m_startTimer && (elapsedTime > DISPLAY_TIMEOUT))
         {
             needUpdate = true;
         }
 
-        if (m_lastMediatimeMs != -1) {
+        if (!paused && (m_lastMediatimeMs != -1)) {
 
             assert(m_renderer);
 
@@ -372,6 +371,20 @@ void TtmlEngineImpl::process()
             if (m_showMediatime) {
                 needUpdate |= timingUpdate();
             }
+        } else if (paused && (m_lastMediatimeMs != -1)) {
+            // clear() keeps the shown documents, so without a media time they may be stale.
+            shownDocuments = m_shownDocuments;
+        }
+
+        if (m_styleOverrideChanged) {
+            m_styleOverrideChanged = false;
+            needUpdate |= !shownDocuments.empty();
+        }
+
+        if (needUpdate && !m_styleOverrideAttributes.empty()) {
+            for (auto& doc : shownDocuments) {
+                doc.applyStyleOverride(m_styleOverrideAttributes);
+            }
         }
     }
 
@@ -392,7 +405,7 @@ void TtmlEngineImpl::process()
                 m_logger.ostrace(__LOGGER_FUNC__, " display real diff: ", (now - start).count(), " shown count: ", shownDocuments.size());
             }
         }
-        {
+        if (!paused) {
             std::lock_guard<std::mutex> lock{m_mutex};
             m_startTimer = !shownDocuments.empty();
             m_displayTime = std::chrono::steady_clock::now();

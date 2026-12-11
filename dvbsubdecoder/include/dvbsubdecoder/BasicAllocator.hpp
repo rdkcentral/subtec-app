@@ -22,6 +22,7 @@
 #define DVBSUBDECODER_BASICALLOCATOR_HPP_
 
 #include <exception>
+#include <cstdint>
 
 #include "Allocator.hpp"
 

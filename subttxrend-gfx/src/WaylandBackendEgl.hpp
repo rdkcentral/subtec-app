@@ -27,6 +27,8 @@
 #include "GLcpp.hpp"
 #include "Types.hpp"
 
+#include <array>
+
 // TODO: fixme
 class wl_egl_window;
 

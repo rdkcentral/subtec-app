@@ -237,7 +237,10 @@ protected:
     std::atomic<bool> m_forceRender{false};
 
     /** Current surface id. */
-    uint32_t m_currentSurfaceId;
+    uint32_t m_currentSurfaceId = 0;
+#if defined(WESTEROS)
+    bool m_currentSurfaceIdValid = false;
+#endif
 
 private:
     /**

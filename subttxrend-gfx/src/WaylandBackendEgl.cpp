@@ -653,16 +653,26 @@ void WaylandBackendEgl::redraw(const waylandcpp::Surface1::Ptr& surface)
    if(visibleChanged)
    {
         g_logger.info("%s - %s", __func__, visible ? "Something to draw, make surface visible" : "Nothing to draw");
-        if(visible && getSimpleShell())
+        if(visible && getSimpleShell() && m_currentSurfaceIdValid)
         {
+            g_logger.info("%s - Showing surface id:%u", __func__, m_currentSurfaceId);
             wl_simple_shell_set_visible(getSimpleShell()->getNativeObject(), m_currentSurfaceId, 1);
         }
    }
 #endif
 
     m_frameReady = false;
-
     eglSwapBuffers(m_eglDisplay, m_eglSurface);
+
+#if defined(WESTEROS)
+    if (visibleChanged && !visible && getSimpleShell() && m_currentSurfaceIdValid)
+    {
+        g_logger.info("%s - Hiding surface with no visible content; id:%u",
+                __func__, m_currentSurfaceId);
+        wl_simple_shell_set_visible(getSimpleShell()->getNativeObject(), m_currentSurfaceId, 0);
+        m_frameReady = true;
+    }
+#endif
 }
 
 void WaylandBackendEgl::interfaceAdded(waylandcpp::Registry1::Ptr registry,

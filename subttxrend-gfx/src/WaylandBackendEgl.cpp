@@ -660,9 +660,17 @@ void WaylandBackendEgl::redraw(const waylandcpp::Surface1::Ptr& surface)
    }
 #endif
 
-    m_frameReady = false;
-
-    eglSwapBuffers(m_eglDisplay, m_eglSurface);
+    // Swap only when there is content, or once on the transition to empty so the
+    // previously presented subtitle frame is cleared.
+    if (anythingToDraw || visibleChanged)
+    {
+        m_frameReady = false;
+        eglSwapBuffers(m_eglDisplay, m_eglSurface);
+    }
+    else
+    {
+        g_logger.trace("%s - No visible content; skipping EGL swap", __func__);
+    }
 }
 
 void WaylandBackendEgl::interfaceAdded(waylandcpp::Registry1::Ptr registry,

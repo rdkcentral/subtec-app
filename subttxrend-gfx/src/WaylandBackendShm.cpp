@@ -22,8 +22,6 @@
 
 #include <subttxrend/common/Logger.hpp>
 
-#include <algorithm>
-
 #include "Blitter.hpp"
 #include "Pixel.hpp"
 #include "Pixmap.hpp"
@@ -185,16 +183,9 @@ void WaylandBackendShm::surfaceResizeRequested(const Size& size)
 
 void WaylandBackendShm::redraw(const waylandcpp::Surface1::Ptr& m_surface)
 {
-    const auto background = getListener()->getBackgroundImage();
-    const auto contentSize = calculateContentSize();
-
-    // the background image is only drawn together with visible windows, so it is
-    // hidden while subtitles are muted or stopped
-    const bool windowsVisible = (contentSize.m_w > 0) || (contentSize.m_h > 0);
-
     if (g_resizeMode == ResizeMode::MAX_WINDOW_SIZE)
     {
-        setCurrentSize(contentSize, false);
+        setCurrentSize(calculateContentSize(), false);
     }
 
     const auto& size = getCurrentSize();
@@ -217,7 +208,7 @@ void WaylandBackendShm::redraw(const waylandcpp::Surface1::Ptr& m_surface)
 
     if (!buffer->isEmpty())
     {
-        paintPixels(buffer, background, windowsVisible);
+        paintPixels(buffer);
     }
 
     m_surface->damage(0, 0, buffer->getParams().m_width,
@@ -251,9 +242,7 @@ void WaylandBackendShm::interfaceRemoved(waylandcpp::Registry1::Ptr registry,
     // noop
 }
 
-void WaylandBackendShm::paintPixels(const WaylandBuffer::Ptr& buffer,
-                                    const BackgroundImage& background,
-                                    bool windowsVisible)
+void WaylandBackendShm::paintPixels(const WaylandBuffer::Ptr& buffer)
 {
     auto params = buffer->getParams();
 
@@ -264,16 +253,13 @@ void WaylandBackendShm::paintPixels(const WaylandBuffer::Ptr& buffer,
 
     Blitter::clear(screenPixmap);
 
-    const bool hasBackground = windowsVisible && drawBackgroundImage(screenPixmap, background);
-
     g_logger.trace("%s - rendering windows", __func__);
 
     class RenderEnumerator : public BackendWindowEnumerator
     {
     public:
-        RenderEnumerator(Pixmap& screenPixmap, bool blend) :
-                m_screenPixmap(screenPixmap),
-                m_blend(blend)
+        RenderEnumerator(Pixmap& screenPixmap) :
+                m_screenPixmap(screenPixmap)
         {
             // noop
         }
@@ -282,16 +268,6 @@ void WaylandBackendShm::paintPixels(const WaylandBuffer::Ptr& buffer,
         {
             g_logger.trace("%s - pixmap=%p size=%dx%d", __func__, &pixmap,
                     pixmap.getWidth(), pixmap.getHeight());
-
-            if (m_blend)
-            {
-                const Rectangle rect{0, 0,
-                        std::min(pixmap.getWidth(), m_screenPixmap.getWidth()),
-                        std::min(pixmap.getHeight(), m_screenPixmap.getHeight())};
-
-                Blitter::writeWithBlend(m_screenPixmap, pixmap, rect, rect);
-                return;
-            }
 
             // TODO: configurable mode
             auto mode = Blitter::DrawPosition::CENTER;
@@ -305,10 +281,9 @@ void WaylandBackendShm::paintPixels(const WaylandBuffer::Ptr& buffer,
 
     private:
         Pixmap& m_screenPixmap;
-        const bool m_blend;
     };
 
-    RenderEnumerator enumerator(screenPixmap, hasBackground);
+    RenderEnumerator enumerator(screenPixmap);
 
     getListener()->enumerateVisibleWindows(enumerator);
 
@@ -316,50 +291,6 @@ void WaylandBackendShm::paintPixels(const WaylandBuffer::Ptr& buffer,
     premultiplyAlpha(screenPixmap);
 
     g_logger.trace("%s - complete", __func__);
-}
-
-bool WaylandBackendShm::drawBackgroundImage(Pixmap& screenPixmap,
-                                            const BackgroundImage& background)
-{
-    if (!background.m_image)
-    {
-        m_scaledBackground.clear();
-        m_scaledBackground.shrink_to_fit();
-        m_scaledBackgroundSize = Size{0, 0};
-        return false;
-    }
-
-    const auto& image = *background.m_image;
-    const Size screenSize{screenPixmap.getWidth(), screenPixmap.getHeight()};
-    const auto scaledStride = static_cast<std::uint32_t>(screenSize.m_w * sizeof(PixelArgb8888));
-
-    // scaling is expensive, so it is only redone when the image or the buffer size changes
-    if ((background.m_generation != m_scaledBackgroundGeneration)
-            || (screenSize != m_scaledBackgroundSize))
-    {
-        g_logger.info("%s - scaling background image %dx%d to %dx%d", __func__,
-                image.m_width, image.m_height, screenSize.m_w, screenSize.m_h);
-
-        m_scaledBackground.assign(static_cast<std::size_t>(scaledStride) * screenSize.m_h, 0);
-
-        const Pixmap imagePixmap(const_cast<std::uint8_t*>(image.m_buffer.data()),
-                image.m_width, image.m_height, image.m_stride);
-        Pixmap scaledPixmap(m_scaledBackground.data(), screenSize.m_w,
-                screenSize.m_h, scaledStride);
-
-        Blitter::write(scaledPixmap, imagePixmap,
-                Rectangle{0, 0, image.m_width, image.m_height},
-                Rectangle{0, 0, screenSize.m_w, screenSize.m_h});
-
-        m_scaledBackgroundGeneration = background.m_generation;
-        m_scaledBackgroundSize = screenSize;
-    }
-
-    const Pixmap scaledPixmap(m_scaledBackground.data(), screenSize.m_w,
-            screenSize.m_h, scaledStride);
-    Blitter::write(screenPixmap, scaledPixmap);
-
-    return true;
 }
 
 void WaylandBackendShm::setCurrentSize(const Size& newSize,

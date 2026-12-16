@@ -45,8 +45,7 @@ CPPUNIT_TEST_SUITE(ParserTest);
     CPPUNIT_TEST(testResetClearsPartialState);
     CPPUNIT_TEST(testApplyStyleOverride);
     CPPUNIT_TEST(testStyleOverrideWins);
-    CPPUNIT_TEST(testStyleOverridePersistsReset);
-    CPPUNIT_TEST(testEmptyStyleOverrideClearsPrevious);
+    CPPUNIT_TEST(testEmptyStyleOverrideKeepsDocumentStyle);
     CPPUNIT_TEST(testIgnoreUnsupportedMetadata);
 CPPUNIT_TEST_SUITE_END();
 
@@ -229,12 +228,14 @@ protected:
     {
         Parser parser;
 
-        parser.setStyleOverrideAttributes({{"color", "blue"}, {"fontFamily", "OverrideFont"}});
-
-        const auto timeline = parseDocument(parser,
+        auto timeline = parseDocument(parser,
             makeTextDocument("00:00:00.000", "00:00:01.000", "override me"));
+        CPPUNIT_ASSERT(firstTextChunk(assertSingleDocument(timeline)).m_style.getColor() == subttxrend::gfx::ColorArgb::WHITE);
 
-        const auto& chunk = assertSingleTextChunk(assertSingleEntity(assertSingleDocument(timeline)));
+        // The override is applied to already parsed documents
+        timeline.front().applyStyleOverride({{"color", "blue"}, {"fontFamily", "OverrideFont"}});
+
+        const auto& chunk = firstTextChunk(assertSingleDocument(timeline));
         CPPUNIT_ASSERT(chunk.m_style.getColor() == subttxrend::gfx::ColorArgb::BLUE);
         CPPUNIT_ASSERT_EQUAL(std::string("OverrideFont"), chunk.m_style.getFontFamily());
     }
@@ -243,49 +244,32 @@ protected:
     {
         Parser parser;
 
-        parser.setStyleOverrideAttributes({{"color", "blue"}});
-
-        const auto timeline = parseDocument(parser,
+        auto timeline = parseDocument(parser,
             makeTextDocument("00:00:00.000",
                              "00:00:01.000",
                              "styled",
                              "tts:color=\"red\""));
 
-        const auto& chunk = assertSingleTextChunk(assertSingleEntity(assertSingleDocument(timeline)));
+        timeline.front().applyStyleOverride({{"color", "blue"}});
+
+        const auto& chunk = firstTextChunk(assertSingleDocument(timeline));
         CPPUNIT_ASSERT(chunk.m_style.getColor() == subttxrend::gfx::ColorArgb::BLUE);
     }
 
-    void testStyleOverridePersistsReset()
+    void testEmptyStyleOverrideKeepsDocumentStyle()
     {
         Parser parser;
 
-        parser.setStyleOverrideAttributes({{"color", "red"}});
-        parser.reset();
+        auto timeline = parseDocument(parser,
+            makeTextDocument("00:00:00.000",
+                             "00:00:01.000",
+                             "red text",
+                             "tts:color=\"red\""));
 
-        const auto timeline = parseDocument(parser,
-            makeTextDocument("00:00:00.000", "00:00:01.000", "still overridden"));
+        timeline.front().applyStyleOverride({});
 
-        const auto& chunk = assertSingleTextChunk(assertSingleEntity(assertSingleDocument(timeline)));
+        const auto& chunk = firstTextChunk(assertSingleDocument(timeline));
         CPPUNIT_ASSERT(chunk.m_style.getColor() == subttxrend::gfx::ColorArgb::RED);
-    }
-
-    void testEmptyStyleOverrideClearsPrevious()
-    {
-        Parser parser;
-
-        parser.setStyleOverrideAttributes({{"color", "red"}});
-        const auto overriddenTimeline = parseDocument(parser,
-            makeTextDocument("00:00:00.000", "00:00:01.000", "red text"));
-        CPPUNIT_ASSERT(assertSingleTextChunk(assertSingleEntity(assertSingleDocument(overriddenTimeline))).m_style.getColor()
-                       == subttxrend::gfx::ColorArgb::RED);
-
-        parser.setStyleOverrideAttributes({});
-
-        const auto clearedTimeline = parseDocument(parser,
-            makeTextDocument("00:00:02.000", "00:00:03.000", "default text"));
-
-        const auto& chunk = assertSingleTextChunk(assertSingleEntity(assertSingleDocument(clearedTimeline)));
-        CPPUNIT_ASSERT(chunk.m_style.getColor() == subttxrend::gfx::ColorArgb::WHITE);
     }
 
     void testIgnoreUnsupportedMetadata()

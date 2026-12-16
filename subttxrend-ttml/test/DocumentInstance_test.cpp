@@ -53,7 +53,7 @@ CPPUNIT_TEST_SUITE( DocumentInstanceTest );
     CPPUNIT_TEST(testApplyWhitespaceHandlingBorderSpaces);
     CPPUNIT_TEST(testStartElementUnknownName);
     CPPUNIT_TEST(testEndElementCopyTopWithEmptyStack);
-    CPPUNIT_TEST(testResetClearsAllButOverride);
+    CPPUNIT_TEST(testResetClearsDocument);
     CPPUNIT_TEST(testNewEntityWithEmptyEntities);
     CPPUNIT_TEST(testApplyWhitespaceHandlingEmptyAndMixed);
     CPPUNIT_TEST(testNewLineWithNoTextLines);
@@ -783,12 +783,6 @@ public:
 
       CPPUNIT_ASSERT(doc.generateTimeline().empty());
 
-      Attributes attr{
-        {"textAlign", "left"},
-        {"color",     "blue"}
-      };
-      doc.setStyleOverrideAttributes(attr);
-
       doc.startElement("tt");
       auto style1 = doc.startElement("style");
       style1->parseAttribute("", "id", "style1");
@@ -830,9 +824,20 @@ public:
 
       auto textChunk = firstLine[0];
       CPPUNIT_ASSERT(textChunk.m_text == "text");
+      CPPUNIT_ASSERT(textChunk.m_style.getTextAlign() == StyleSet::TextAlign::CENTER);
+      CPPUNIT_ASSERT(subttxrend::gfx::ColorArgb::WHITE == textChunk.m_style.getColor());
 
-      CPPUNIT_ASSERT(textChunk.m_style.getTextAlign() == StyleSet::TextAlign::LEFT);
-      CPPUNIT_ASSERT(subttxrend::gfx::ColorArgb::BLUE == textChunk.m_style.getColor());
+      // Override is applied to already generated documents
+      Attributes attr{
+        {"textAlign", "left"},
+        {"color",     "blue"}
+      };
+      firstDoc.applyStyleOverride(attr);
+
+      auto const& overriddenChunk = firstDoc.m_entites[0].m_textLines[0][0];
+      CPPUNIT_ASSERT(overriddenChunk.m_text == "text");
+      CPPUNIT_ASSERT(overriddenChunk.m_style.getTextAlign() == StyleSet::TextAlign::LEFT);
+      CPPUNIT_ASSERT(subttxrend::gfx::ColorArgb::BLUE == overriddenChunk.m_style.getColor());
     }
 
     void defaultWhitespaceHandling()
@@ -1159,11 +1164,9 @@ public:
         CPPUNIT_ASSERT(doc.generateTimeline().empty());
     }
 
-    void testResetClearsAllButOverride()
+    void testResetClearsDocument()
     {
         DocumentInstance doc;
-        Attributes overrideAttrs{{"color", "red"}, {"fontSize", "24px"}};
-        doc.setStyleOverrideAttributes(overrideAttrs);
 
         // Create some document structure
         doc.startElement("tt");
@@ -1174,12 +1177,7 @@ public:
         doc.endElement();
         doc.endElement();
 
-        // Verify override attributes are applied before reset
-        auto timelineBefore = doc.generateTimeline();
-        CPPUNIT_ASSERT(!timelineBefore.empty());
-        auto beforeResetChunk = timelineBefore.front().m_entites[0].m_textLines[0][0];
-        CPPUNIT_ASSERT(beforeResetChunk.m_style.getColor() == subttxrend::gfx::ColorArgb::RED);
-        CPPUNIT_ASSERT((beforeResetChunk.m_style.getFontSize() == DomainValue{DomainValue::Type::PIXEL, 24}));
+        CPPUNIT_ASSERT(!doc.generateTimeline().empty());
 
         // Reset the document
         doc.reset();
@@ -1188,7 +1186,7 @@ public:
         CPPUNIT_ASSERT(doc.getCurrentElement() == nullptr);
         CPPUNIT_ASSERT(doc.generateTimeline().empty());
 
-        // Verify override attributes are preserved by creating new content
+        // Verify the document can be reused after reset
         doc.startElement("tt");
         auto p = doc.startElement("p");
         p->parseAttribute("", "begin", "00:00:00");
@@ -1200,11 +1198,8 @@ public:
         auto timelineAfter = doc.generateTimeline();
         CPPUNIT_ASSERT(!timelineAfter.empty());
 
-        // The override attributes should still be applied to new content
         auto textChunk = timelineAfter.front().m_entites[0].m_textLines[0][0];
         CPPUNIT_ASSERT(textChunk.m_text == "after reset");
-        CPPUNIT_ASSERT(textChunk.m_style.getColor() == subttxrend::gfx::ColorArgb::RED);
-        CPPUNIT_ASSERT((textChunk.m_style.getFontSize() == DomainValue{DomainValue::Type::PIXEL, 24}));
     }
 
     void testNewEntityWithEmptyEntities()

@@ -19,6 +19,8 @@
 #include <cassert>
 #include <iostream>
 #include <algorithm>
+#include <list>
+#include <set>
 
 #include <inttypes.h>
 
@@ -58,6 +60,8 @@ void WebvttEngineImpl::clear()
     }
     
     m_timeline.clear();
+    m_shownDocuments.clear();
+    m_cachedRegionMap.clear();
 
     m_lastMediatimeMs = -1;
     m_lastMediatimeTimestamp = std::chrono::system_clock::time_point::min();
@@ -142,11 +146,13 @@ void WebvttEngineImpl::unmute()
 void WebvttEngineImpl::setAttributes(const WebVTTAttributes &attributes)
 {
     m_renderer->setAttributes(attributes);
+    m_attributesChanged = true;
 }
 
 void WebvttEngineImpl::setCustomAttributes(const WebVTTAttributes &attributes) {
     g_logger.osinfo(__LOGGER_FUNC__);
     m_renderer->setCustomAttributes(attributes);
+    m_attributesChanged = true;
 }
 
 /**
@@ -167,20 +173,25 @@ void ReplaceAll(std::string & str, const std::string &find, const std::string &r
 /**
  * @brief Gets a map of Regions. The list returned from the current file might not have regions
  * for cues from previous files, so this checks those too.
+ * Regions of cues being shown are kept as well, as they are needed for any redraw.
  * 
- * @param cues 
- * @param latest 
- * @param last 
+ * @param cues queued cues
+ * @param shown_cues cues currently shown
+ * @param latest_regions regions from the current file
+ * @param cached_regions regions collected so far
  * @return RegionMap 
  */
-RegionMap GetUnifiedRegionMap(const CueList &cues, const RegionMap &latest_regions, const RegionMap &cached_regions) {
+RegionMap GetUnifiedRegionMap(const CueList &cues, const std::list<CueSharedPtr> &shown_cues,
+                              const RegionMap &latest_regions, const RegionMap &cached_regions) {
     RegionMap unified_map;
     std::set<std::string> region_ids_in_timeline;
     
-    //Get list of region IDs from timeline
-    std::for_each(cues.begin(), cues.end(), [&region_ids_in_timeline](const auto &cue) {
+    //Get list of region IDs from timeline and shown cues
+    auto collectRegionId = [&region_ids_in_timeline](const auto &cue) {
         if (!cue->regionId().empty()) region_ids_in_timeline.insert(cue->regionId());
-    });
+    };
+    std::for_each(cues.begin(), cues.end(), collectRegionId);
+    std::for_each(shown_cues.begin(), shown_cues.end(), collectRegionId);
     
     //First check the list returned from the present document. If it's not there,
     //get it from the previous list
@@ -244,7 +255,7 @@ void WebvttEngineImpl::addData(const std::uint8_t* buffer,
            
            //Merge incoming cues and regions with cache
             m_timeline.merge(documentCueList, [](const CuePtr &a, const CuePtr &b) -> bool { return *a < *b; });
-            m_cachedRegionMap = GetUnifiedRegionMap(m_timeline, regionMap, m_cachedRegionMap);
+            m_cachedRegionMap = GetUnifiedRegionMap(m_timeline, m_shownDocuments, regionMap, m_cachedRegionMap);
         } catch (const WebVTTException& e) {
             g_logger.oswarning(__LOGGER_FUNC__, e.what());
         } catch (const std::exception& e) {
@@ -330,7 +341,14 @@ void WebvttEngineImpl::process()
                     }
                 }
             }
+        }
+
+        // Also while paused, so a styling change is shown without advancing the cues.
+        if (m_lastMediatimeMs != -1) {
             shownCues = m_shownDocuments;
+            if (m_attributesChanged.exchange(false)) {
+                needUpdate |= !shownCues.empty();
+            }
         }
     }
 

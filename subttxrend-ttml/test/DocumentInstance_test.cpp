@@ -766,12 +766,6 @@ public:
 
       CPPUNIT_ASSERT(doc.generateTimeline().empty());
 
-      Attributes attr{
-        {"textAlign", "left"},
-        {"color",     "blue"}
-      };
-      doc.setStyleOverrideAttributes(attr);
-
       doc.startElement("tt");
       auto style1 = doc.startElement("style");
       style1->parseAttribute("", "id", "style1");
@@ -813,9 +807,20 @@ public:
 
       auto textChunk = firstLine[0];
       CPPUNIT_ASSERT(textChunk.m_text == "text");
+      CPPUNIT_ASSERT(textChunk.m_style.getTextAlign() == StyleSet::TextAlign::CENTER);
+      CPPUNIT_ASSERT(subttxrend::gfx::ColorArgb::WHITE == textChunk.m_style.getColor());
 
-      CPPUNIT_ASSERT(textChunk.m_style.getTextAlign() == StyleSet::TextAlign::LEFT);
-      CPPUNIT_ASSERT(subttxrend::gfx::ColorArgb::BLUE == textChunk.m_style.getColor());
+      // Override is applied to already generated documents
+      Attributes attr{
+        {"textAlign", "left"},
+        {"color",     "blue"}
+      };
+      firstDoc.applyStyleOverride(attr);
+
+      auto const& overriddenChunk = firstDoc.m_entites[0].m_textLines[0][0];
+      CPPUNIT_ASSERT(overriddenChunk.m_text == "text");
+      CPPUNIT_ASSERT(overriddenChunk.m_style.getTextAlign() == StyleSet::TextAlign::LEFT);
+      CPPUNIT_ASSERT(subttxrend::gfx::ColorArgb::BLUE == overriddenChunk.m_style.getColor());
     }
 
     void defaultWhitespaceHandling()

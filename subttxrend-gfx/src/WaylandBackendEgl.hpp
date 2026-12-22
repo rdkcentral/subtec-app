@@ -129,6 +129,14 @@ private:
     bool updateImageTexture(const BackgroundImage& background);
 
     /**
+     * Logs cumulative EGL upload and redraw counters.
+     *
+     * @param reason
+     *      Why the counters are being logged.
+     */
+    void logRenderStats(const char* reason);
+
+    /**
      * Checks if OpenGL error occurred.
      *
      * Check for error and print error message if error occurred.
@@ -217,6 +225,21 @@ private:
 
     /** Pointer of the buffer for clearing the texture. */
     std::unique_ptr<PixelArgb8888[]> m_clearBuffer;
+
+    /** Cumulative EGL experiment counters. */
+    std::uint64_t m_redrawCalls{0};
+    std::uint64_t m_emptyRedrawCalls{0};
+    std::uint64_t m_renderRequests{0};
+    std::uint64_t m_textureAllocationCalls{0};
+    std::uint64_t m_fullTextureUploadCalls{0};
+    std::uint64_t m_fullTextureUploadBytes{0};
+    std::uint64_t m_subTextureUploadCalls{0};
+    std::uint64_t m_subTextureUploadBytes{0};
+    std::uint64_t m_previewImageUploadCalls{0};
+    std::uint64_t m_previewImageUploadBytes{0};
+    std::uint64_t m_drawCalls{0};
+    std::uint64_t m_swapCalls{0};
+    std::uint64_t m_swapSuccesses{0};
 
     /** Default size. */
     static const Size DEFAULT_SIZE;

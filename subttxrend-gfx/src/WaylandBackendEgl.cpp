@@ -99,6 +99,8 @@ WaylandBackendEgl::WaylandBackendEgl(BackendListener* listener) :
 
 WaylandBackendEgl::~WaylandBackendEgl()
 {
+    logRenderStats("shutdown");
+
     if (!eglMakeCurrent(m_eglDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT))
     {
         g_logger.error("%s - cannot set current EGL context (%d)", __func__,
@@ -339,6 +341,7 @@ bool WaylandBackendEgl::prepareTexture(const Size& contentSize, int textureId)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, contentSize.m_w,
                 contentSize.m_h, 0, GL_RGBA /*GL_BGRA*/,
                 GL_UNSIGNED_BYTE /*GL_UNSIGNED_INT_8_8_8_8_REV*/, nullptr);
+        ++m_textureAllocationCalls;
             
         if (glGetError() == GL_NO_ERROR)
         {
@@ -367,8 +370,18 @@ bool WaylandBackendEgl::drawOnTexture(const Size& contentSize)
     class TextureRenderer : public BackendWindowEnumerator
     {
     public:
-        TextureRenderer(const std::array<Size, 2>& textureSizes) :
-                m_textureSizes(textureSizes)
+        TextureRenderer(const std::array<glcpp::TexturePtr, 2>& textures,
+                        const std::array<Size, 2>& textureSizes,
+                        std::uint64_t& fullUploadCalls,
+                        std::uint64_t& fullUploadBytes,
+                        std::uint64_t& subUploadCalls,
+                        std::uint64_t& subUploadBytes) :
+                m_textures(textures),
+                m_textureSizes(textureSizes),
+                m_fullUploadCalls(fullUploadCalls),
+                m_fullUploadBytes(fullUploadBytes),
+                m_subUploadCalls(subUploadCalls),
+                m_subUploadBytes(subUploadBytes)
         {
             // noop
         }
@@ -399,18 +412,40 @@ bool WaylandBackendEgl::drawOnTexture(const Size& contentSize)
                 return;
             }
 
-            const auto tx = (textureSize.m_w - pw) / 2;
-            const auto ty = (textureSize.m_h - ph) / 2;
-
             glActiveTexture(GL_TEXTURE0 + textureId);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, textureSize.m_w, textureSize.m_h, 0,
-                GL_RGBA, GL_UNSIGNED_BYTE, pixmap.getLine(0).ptr());
+            glBindTexture(GL_TEXTURE_2D, m_textures[textureId].get());
+
+            if ((pw == textureSize.m_w) && (ph == textureSize.m_h))
+            {
+                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, pw, ph,
+                        GL_RGBA, GL_UNSIGNED_BYTE, pixmap.getLine(0).ptr());
+                ++m_subUploadCalls;
+                m_subUploadBytes += static_cast<std::uint64_t>(pw) * ph
+                        * sizeof(PixelArgb8888);
+            }
+            else
+            {
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA,
+                        textureSize.m_w, textureSize.m_h, 0, GL_RGBA,
+                        GL_UNSIGNED_BYTE, pixmap.getLine(0).ptr());
+                ++m_fullUploadCalls;
+                m_fullUploadBytes +=
+                        static_cast<std::uint64_t>(textureSize.m_w)
+                        * textureSize.m_h * sizeof(PixelArgb8888);
+            }
 
         }
+        const std::array<glcpp::TexturePtr, 2>& m_textures;
         const std::array<Size, 2> m_textureSizes;
+        std::uint64_t& m_fullUploadCalls;
+        std::uint64_t& m_fullUploadBytes;
+        std::uint64_t& m_subUploadCalls;
+        std::uint64_t& m_subUploadBytes;
     };
 
-    TextureRenderer renderer(m_textureSizes);
+    TextureRenderer renderer(m_textures, m_textureSizes,
+            m_fullTextureUploadCalls, m_fullTextureUploadBytes,
+            m_subTextureUploadCalls, m_subTextureUploadBytes);
 
     getListener()->enumerateVisibleWindows(renderer);
 
@@ -482,6 +517,10 @@ bool WaylandBackendEgl::updateImageTexture(const BackgroundImage& background)
                     GL_UNSIGNED_BYTE, image.m_buffer.data() + y * image.m_stride);
         }
     }
+
+    ++m_previewImageUploadCalls;
+    m_previewImageUploadBytes += static_cast<std::uint64_t>(image.m_width)
+            * image.m_height * sizeof(PixelArgb8888);
 
     if (checkForGlError())
     {
@@ -563,6 +602,7 @@ void WaylandBackendEgl::drawTexturedObject(const Size& contentSize,
     glEnableVertexAttribArray(m_textureCoordinateHandle);
 
     glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
+    ++m_drawCalls;
 
     (void) checkForGlError();
 }
@@ -592,10 +632,19 @@ void WaylandBackendEgl::redraw(const waylandcpp::Surface1::Ptr& surface)
     }
 
     const bool renderRequested = m_renderRequested.exchange(false);
+    ++m_redrawCalls;
+    if (renderRequested)
+    {
+        ++m_renderRequests;
+    }
 
     auto contentSize = calculateContentSize();
 
     const bool anythingToDraw = (contentSize.m_w > 0) || (contentSize.m_h > 0);
+    if (!anythingToDraw)
+    {
+        ++m_emptyRedrawCalls;
+    }
 
     // The image is kept up to date while hidden, so it shows at once when a window becomes visible.
     // It is only drawn together with visible windows, so it is hidden while subtitles are muted
@@ -662,7 +711,43 @@ void WaylandBackendEgl::redraw(const waylandcpp::Surface1::Ptr& surface)
 
     m_frameReady = false;
 
-    eglSwapBuffers(m_eglDisplay, m_eglSurface);
+    ++m_swapCalls;
+    if (eglSwapBuffers(m_eglDisplay, m_eglSurface))
+    {
+        ++m_swapSuccesses;
+    }
+
+    if ((m_redrawCalls == 1) || ((m_redrawCalls % 100) == 0))
+    {
+        logRenderStats("periodic");
+    }
+}
+
+void WaylandBackendEgl::logRenderStats(const char* reason)
+{
+    g_logger.info(
+            "%s - EGL_RENDER_STATS %s "
+            "redrawCalls=%llu emptyRedrawCalls=%llu renderRequests=%llu "
+            "textureAllocationCalls=%llu fullTextureUploadCalls=%llu "
+            "fullTextureUploadBytes=%llu subTextureUploadCalls=%llu "
+            "subTextureUploadBytes=%llu previewImageUploadCalls=%llu "
+            "previewImageUploadBytes=%llu drawCalls=%llu swapCalls=%llu "
+            "swapSuccesses=%llu swapFailures=%llu",
+            __func__, reason,
+            static_cast<unsigned long long>(m_redrawCalls),
+            static_cast<unsigned long long>(m_emptyRedrawCalls),
+            static_cast<unsigned long long>(m_renderRequests),
+            static_cast<unsigned long long>(m_textureAllocationCalls),
+            static_cast<unsigned long long>(m_fullTextureUploadCalls),
+            static_cast<unsigned long long>(m_fullTextureUploadBytes),
+            static_cast<unsigned long long>(m_subTextureUploadCalls),
+            static_cast<unsigned long long>(m_subTextureUploadBytes),
+            static_cast<unsigned long long>(m_previewImageUploadCalls),
+            static_cast<unsigned long long>(m_previewImageUploadBytes),
+            static_cast<unsigned long long>(m_drawCalls),
+            static_cast<unsigned long long>(m_swapCalls),
+            static_cast<unsigned long long>(m_swapSuccesses),
+            static_cast<unsigned long long>(m_swapCalls - m_swapSuccesses));
 }
 
 void WaylandBackendEgl::interfaceAdded(waylandcpp::Registry1::Ptr registry,
